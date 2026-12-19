@@ -1,0 +1,47 @@
+########  CHANNEL 18 settings  #################################################
+
+[display]
+cps = 50                # typing speed, characters per second (same as CH38)
+beat_seconds = 1        # one "beat" -- segments pause this long between items
+force_uppercase = true
+24hr_time = false
+
+# Every segment used by the playlist. Same segment modules as CH38 (copied,
+# not shared), adapted for CH18's page: a title in the red stripe, white
+# text with yellow highlights, no loading messages.
+[segments]
+full_schedule = {module='ole_miss_full_schedule'}
+rebels = {module='ole_miss_rebels'}
+top25 = {module='ap_top25'}
+around_the_sec = {module='around_the_sec'}
+conditions = {module='current_conditions'}
+wlbt = {module='wlbt_news'}
+schedule = {module='ole_miss_upcoming'}
+espn_ncf = {module='espn_ncf'}
+golding = {module='pete_golding'}
+ole_miss = {module='ole_miss_football'}
+rankings = {module='cfb_rankings'}
+sec = {module='sec_headlines'}
+wapt = {module='wapt_news'}
+metal_shop = {module='metal_shop'}
+
+[playlist]
+page_hold = 4           # seconds a finished page stays up before the next one
+
+# CH38's playlist minus its date/time segments (the clock is always up)
+# and Rebel Results (it runs in the crawl)
+order = ['full_schedule',
+         'rebels',
+         'top25',
+         'around_the_sec',
+         'conditions',
+         'wlbt',
+         'schedule',
+         'espn_ncf',
+         'golding',
+         'ole_miss',
+         'rankings',
+         'sec',
+         'wapt',
+         'metal_shop',
+]
