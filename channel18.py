@@ -111,14 +111,17 @@ class FrameBuffer:
         return int(f0), int(f1), self._ymap[f0:f1]
 
     def _pack(self, arr):
+        """(rows, cols, RGB) -> (rows, cols) of framebuffer pixel words."""
         np = self._np
         if self.bpp == 16:
             r = arr[:, :, 0].astype(np.uint16) >> 3
             g = arr[:, :, 1].astype(np.uint16) >> 2
             b = arr[:, :, 2].astype(np.uint16) >> 3
-            return ((r << 11) | (g << 5) | b).astype("<u2").tobytes()
-        alpha = np.zeros(arr.shape[:2] + (1,), dtype=np.uint8)
-        return np.concatenate([arr[:, :, ::-1], alpha], axis=2).astype(np.uint8).tobytes()
+            return ((r << 11) | (g << 5) | b).astype("<u2")
+        r = arr[:, :, 0].astype(np.uint32)
+        g = arr[:, :, 1].astype(np.uint32)
+        b = arr[:, :, 2].astype(np.uint32)
+        return ((r << 16) | (g << 8) | b).astype("<u4")
 
     def _put(self, f0, f1, raw):
         if self.stride == self.row_bytes:
@@ -136,16 +139,14 @@ class FrameBuffer:
         f0, f1, rows = self._fb_rows(y0, y1)
         if f1 <= f0:
             return
-        if rows is None:
-            sub = surface.subsurface((0, y0, self.width, y1 - y0))
-            arr = pygame.surfarray.pixels3d(sub).transpose(1, 0, 2)
-        else:
-            full = pygame.surfarray.pixels3d(surface).transpose(1, 0, 2)
-            arr = full[rows][:, self._xmap]
-            del full
-        raw = self._pack(arr)
+        arr = pygame.surfarray.pixels3d(surface).transpose(1, 0, 2)[y0:y1]
+        words = self._pack(arr)
         del arr
-        self._put(f0, f1, raw)
+        if rows is not None:
+            # pack at canvas size, then scale up (much cheaper than
+            # scaling the RGB first)
+            words = words[rows - y0][:, self._xmap]
+        self._put(f0, f1, words.tobytes())
 
     def fill_rows(self, y0, y1, rgb):
         """Fill whole rows with one color, straight into memory."""

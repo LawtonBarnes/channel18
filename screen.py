@@ -88,6 +88,7 @@ def ansi_to_rgb(code):
 FBIO_WAITFORVSYNC = 0x40044620
 SCROLL_PX_PER_FRAME = 1
 CRAWL_PX_PER_FRAME = 2           # per field: 120 px/s on 480i
+FIELD_SECONDS = 1001 / 60000     # one NTSC field (59.94 Hz)
 CRAWL_GAP = ' ... '              # between crawl items (scores, topics)
 PAGE_START_PAUSE = 0.5           # 15 frames on 480i
 
@@ -324,27 +325,43 @@ class Screen:
                 return time.monotonic()
             except OSError:
                 self._vsync_fd = None
+        # No usable vsync: a steady timer (returns the scheduled time, so
+        # sleep overshoot doesn't add up into a slower crawl).
         nxt = last + self.frame_period
         now = time.monotonic()
         if nxt > now:
             time.sleep(nxt - now)
-        return time.monotonic()
+            return nxt
+        return now
 
     def _run(self):
         # Measure the display's frame period. 480i composite reports
         # vsync once per *frame* (33 ms); to move 1 px per *field* like
         # the real character generator, update a second time half way
         # through the frame.
+        # Median of several vsync intervals: a single sample can come back
+        # early or late (it measured 16 ms on one launch, 33 on another),
+        # and a wrong period used to double the crawl speed.
         last = time.monotonic()
         subframes = 1
         if self._vsync_fd is not None:
-            t0 = self._wait_frame(last)
-            t1 = self._wait_frame(t0)
-            period = t1 - t0
-            if period > 0.025:
-                subframes = 2
-            self.frame_period = period
-        self._slot = self.frame_period / subframes
+            stamps = [self._wait_frame(last)]
+            for _ in range(8):
+                stamps.append(self._wait_frame(stamps[-1]))
+            gaps = sorted(b - a for a, b in zip(stamps, stamps[1:]))
+            period = gaps[len(gaps) // 2]
+            if period < 0.008:
+                # The Pi 5's framebuffer answers the vsync wait without
+                # waiting: pace with a timer at the field rate instead.
+                self._vsync_fd = None
+                self.frame_period = FIELD_SECONDS
+            else:
+                if period > 0.025:
+                    subframes = 2
+                self.frame_period = period
+        # The crawl's speed is defined per video field, so its catch-up
+        # counts fixed field slots rather than trusting the measurement.
+        self._slot = FIELD_SECONDS
         while self._running:
             last = self._wait_frame(last)
             for k in range(subframes):
@@ -393,6 +410,7 @@ class Screen:
             p['gaps'].append(t0 - p['last'])
         p['last'] = t0
         p['durs'].append((t1 - t0, sum(b - a for a, b in bands)))
+        p['slots'] = p.get('slots', 0) + self._slots
         if t1 - p['start'] >= 10:
             import sys
             gaps = sorted(p['gaps']); durs = p['durs']
@@ -405,7 +423,10 @@ class Screen:
                   f"  missed slots {late}  |  update ms: body-band {len(big)}x"
                   f" avg {ms(sum(big)/len(big)) if big else '-'} max {ms(max(big)) if big else '-'}"
                   f"  other avg {ms(sum(small)/len(small)) if small else '-'}"
-                  f" max {ms(max(small)) if small else '-'}", file=sys.stderr, flush=True)
+                  f" max {ms(max(small)) if small else '-'}"
+                  f"  |  frame {ms(self.frame_period)} slot {ms(self._slot)}"
+                  f" crawl {p['slots'] * CRAWL_PX_PER_FRAME / (t1 - p['start']):.0f} px/s",
+                  file=sys.stderr, flush=True)
             self._profile = {'start': t1, 'last': None, 'gaps': [], 'durs': []}
 
     # --- per-frame state --------------------------------------------------
