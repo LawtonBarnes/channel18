@@ -303,7 +303,7 @@ def main():
         screen.start()
         segments = instantiate_segments(config, d)
         order = config['playlist']['order']
-        page_hold = config['playlist'].get('page_hold', 4)
+        page_hold = config['playlist'].get('page_hold', 5)
 
         # Index-based so the remote's Left/Right can step through the
         # playlist both ways (Python's % wraps negative indexes).

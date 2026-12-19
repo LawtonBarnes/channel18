@@ -128,12 +128,21 @@ class Segment(SegmentParent):
         # and "@ " + home name both fill this same 21-wide field, so the
         # single space before the yellow score lands on the same column
         # for every row.
-        NAME_W = self.d.width - 5   # CH18: 27 of 32 columns, score after
+        # CH18: the split between names and scores sits at the page's
+        # center -- names right-justified in the left 16 columns, scores
+        # start after one space. Long names shorten "State" to "St"
+        # before they're cut ("@ MISSISSIPPI ST").
+        NAME_W = self.d.width // 2
+
+        def fit(name, w):
+            if len(name) > w:
+                name = name.replace(' State', ' St')
+            return name[:w]
 
         for game in self.data['games']:
 
-            away = game['away_name'][:NAME_W]
-            home = game['home_name'][:NAME_W - 2]
+            away = fit(game['away_name'], NAME_W)
+            home = fit(game['home_name'], NAME_W - 2)
             status_color = MAGENTA if game['live'] else GREEN
 
             self.d.set_color(WHITE)

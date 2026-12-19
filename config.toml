@@ -25,7 +25,7 @@ wapt = {module='wapt_news'}
 metal_shop = {module='metal_shop'}
 
 [playlist]
-page_hold = 4           # seconds a finished page stays up before the next one
+page_hold = 5           # seconds a finished page stays up before the next one
 
 # CH38's playlist minus its date/time segments (the clock is always up)
 # and Rebel Results (it runs in the crawl)
