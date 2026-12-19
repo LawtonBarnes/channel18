@@ -87,7 +87,8 @@ def ansi_to_rgb(code):
 
 FBIO_WAITFORVSYNC = 0x40044620
 SCROLL_PX_PER_FRAME = 1
-CRAWL_PX_PER_FRAME = 2           # per field: 120 px/s on 480i
+CRAWL_PX_PER_FRAME = 2.5         # per field: 150 px/s on 480i (2 and 3 px
+                                 # on alternate fields = 5 px every frame)
 FIELD_SECONDS = 1001 / 60000     # one NTSC field (59.94 Hz)
 CRAWL_GAP = ' ... '              # between crawl items (scores, topics)
 PAGE_START_PAUSE = 0.5           # 15 frames on 480i
@@ -462,7 +463,9 @@ class Screen:
 
     def _step_crawl(self):
         moved = False
-        dx = CRAWL_PX_PER_FRAME * getattr(self, '_slots', 1)
+        self._crawl_frac = getattr(self, '_crawl_frac', 0.0) + CRAWL_PX_PER_FRAME * getattr(self, '_slots', 1)
+        dx = int(self._crawl_frac)
+        self._crawl_frac -= dx
         for item in self.crawl_items:
             item[0] -= dx
             moved = True

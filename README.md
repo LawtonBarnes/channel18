@@ -19,7 +19,7 @@ adapted for the SpectraGen page.
 | Red | The segment's title, large type, up for the whole segment (19 characters max) |
 | Olive | Date and time with seconds, always up |
 | Blue | The segment, typed on at 50 characters/s; past 8 lines it scrolls up 1 px per field. Each segment starts a new page after a 15-frame pause |
-| Green | Crawl: Ole Miss results from the last 7 days, items separated by ` ... `, each character typed on at the right edge as space opens up |
+| Green | Crawl (150 px/s): Ole Miss results from the last 7 days, items separated by ` ... `, each character typed on at the right edge as space opens up |
 
 White text with yellow highlights, VCR OSD Mono at whole-pixel sizes with
 a 1 px black outline and no anti-aliasing. No sound.
@@ -37,7 +37,7 @@ apps [BARS](https://github.com/LawtonBarnes/bars) and CHANNEL 38.
   updates once per interlaced field (synced to vsync), sending only what
   changed: typed glyphs, the crawl rows, a scroll done by moving
   framebuffer rows in place. That keeps the crawl at a constant
-  120 px/s on a Pi 3B+ while the page types. `Display` keeps CHANNEL 38's
+  150 px/s on a Pi 3B+ while the page types. `Display` keeps CHANNEL 38's
   segment API (`print`, `newline`, `print_header`, ...).
 - `crawl.py` -- refreshes the Rebel Results data every 30 minutes on its
   own thread; the crawl never waits on the network.

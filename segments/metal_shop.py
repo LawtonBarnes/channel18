@@ -33,3 +33,4 @@ class Segment(SegmentParent):
         d.print('METAL SHOP PRODUCTION'.center(d.width))
         d.newline()
         d.print('KEEP ON ROCKIN LIKE DOKKEN'.center(d.width), blink=True)
+        d.sleep(3)      # 3 s longer than other pages: enjoy the blinking
