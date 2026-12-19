@@ -149,9 +149,14 @@ class Segment(SegmentParent):
             opp = game['opponent'][:OPP_W]
         opp = opp.ljust(OPP_W)
 
-        # Right column: final score once the game is complete, else time + TV
+        # Right column: final score once the game is complete, else time + TV.
+        # Results line up: W/L in one column, then the score centered on
+        # its hyphen (a space pads single digits), e.g. "W 52-17",
+        # "W 31-3 ", "L  7-42".
         if game['result']:
-            tv_col = game['result']
+            wl, score = game['result'].split(None, 1)
+            a, b = score.split('-')
+            return date_str, opp, (wl, f' {a:>2}-{b:<2}')   # '   ' + 7 = 10 cols
         else:
             if game['time']:
                 h, m = game['time'].split(':')
@@ -196,7 +201,15 @@ class Segment(SegmentParent):
             self.d.print(date_str + ' ', end='')
             self.d.set_color(WHITE)
             self.d.print(opp + ' ', end='')
-            self.d.print(tv_col)
+            if isinstance(tv_col, tuple):
+                wl, score = tv_col
+                self.d.print('   ', end='')
+                self.d.set_color(YELLOW if wl == 'W' else WHITE)
+                self.d.print(wl, end='')
+                self.d.set_color(WHITE)
+                self.d.print(score)
+            else:
+                self.d.print(tv_col)
             self.d.wait_beats(1)
 
         # Next game wear line

@@ -1,14 +1,14 @@
 # CHANNEL 18 (`channel18`)
 
-> **Standalone:** runs on a single Raspberry Pi with an internet connection. Built around Ole Miss sports. For the weather segment, set your own NWS contact with `contact = '...'` on the `conditions` line in `config.toml` (it defaults to this repo's URL).
+> **Standalone:** runs on a single Raspberry Pi with an internet connection. Built around Ole Miss sports.
 
 A community-bulletin-board cable channel for a Raspberry Pi + CRT, in the
 style of a 1980s Texscan MSI SpectraGen 3 character generator: a red title
 stripe, an olive date/time stripe with seconds, a blue page that types on
 and scrolls up one pixel at a time, and a green crawl of Ole Miss results.
 Sister channel to [CHANNEL 38](https://github.com/LawtonBarnes/channel38),
-and fed by the same segments (Ole Miss / SEC news, schedules, rankings,
-weather), adapted for the SpectraGen page.
+and fed by the same segments (Ole Miss / SEC news, schedules, rankings),
+adapted for the SpectraGen page.
 
 ![Framebuffer capture](./img/SCREEN_CH18.png)
 

@@ -91,6 +91,7 @@ CRAWL_PX_PER_FRAME = 2           # per field: 120 px/s on 480i
 FIELD_SECONDS = 1001 / 60000     # one NTSC field (59.94 Hz)
 CRAWL_GAP = ' ... '              # between crawl items (scores, topics)
 PAGE_START_PAUSE = 0.5           # 15 frames on 480i
+BLINK_SECONDS = 16 * 1001 / 30000  # blink attribute: 16 frames on, 16 off (CGA rate)
 
 
 class QuitRequested(BaseException):
@@ -288,6 +289,8 @@ class Screen:
         self._line_cache = {}        # id(finished line) -> its drawn surface
         self._new_chars = []         # (line, index) typed since the last frame
         self._scroll_px = 0          # px scrolled since the last frame
+        self._blink_lines = []       # finished lines that blink
+        self._blink_on = True
 
         # Crawl: on-screen glyphs as [x, ch, rgb]; pending chars queued.
         self.crawl_items = []
@@ -448,6 +451,12 @@ class Screen:
                 self._line_cache.pop(id(self.lines.pop(0)), None)
                 self.scroll -= ROW_PITCH
                 self.scroll_target -= ROW_PITCH
+        # blinking lines
+        if self._blink_lines:
+            on = int(time.monotonic() / BLINK_SECONDS) % 2 == 0
+            if on != self._blink_on:
+                self._blink_on = on
+                self._blink_dirty = True
         # crawl
         self._step_crawl()
 
@@ -590,6 +599,30 @@ class Screen:
                 r = pygame.Rect(0, y - 1, clip.width, ROW_PITCH + 2).clip(clip)
                 if r.height:
                     out.append((r.top, r.bottom))
+        if getattr(self, '_blink_dirty', False):
+            self._blink_dirty = False
+            out += self._redraw_blink_rows(clip)
+        return out
+
+    def _is_blink(self, line):
+        return any(line is b for b in self._blink_lines)
+
+    def _redraw_blink_rows(self, clip):
+        """Blink: repaint just the blinking rows, text on or off."""
+        out = []
+        for k, line in enumerate(self.lines):
+            if not self._is_blink(line):
+                continue
+            y = self.y0 + BODY_TOP - self.scroll + k * ROW_PITCH
+            r = pygame.Rect(self.x0 + LEFT - 1, y, RIGHT - LEFT + 2, ROW_PITCH).clip(clip)
+            if not r.height:
+                continue
+            self.canvas.set_clip(r)
+            self.canvas.fill(BLUE, r)
+            if self._blink_on:
+                self.canvas.blit(self._line_surface(line), (self.x0 + LEFT - 1, y - 1))
+            self.canvas.set_clip(None)
+            out.append((r.top, r.bottom))
         return out
 
     def _line_surface(self, line):
@@ -608,7 +641,7 @@ class Screen:
         for line in self.lines:
             if y >= self.y0 + BODY_BAND[1]:
                 return y
-            if y + ROW_PITCH > self.y0 + BODY_BAND[0]:
+            if y + ROW_PITCH > self.y0 + BODY_BAND[0] and (self._blink_on or not self._is_blink(line)):
                 self.canvas.blit(self._line_surface(line), (self.x0 + LEFT - 1, y - 1))
             y += ROW_PITCH
         if self.current and y < self.y0 + BODY_BAND[1]:
@@ -683,6 +716,7 @@ class Screen:
             self.lines = []
             self.current = []
             self._line_cache.clear()
+            self._blink_lines = []
             self.scroll = self.scroll_target = 0
             self.dirty.add('body')
 
@@ -703,6 +737,12 @@ class Screen:
                 self.scroll_target += ROW_PITCH
                 return True
             return False
+
+    def blink_last_line(self):
+        """The line just committed blinks from now until the page clears."""
+        with self.lock:
+            if self.lines:
+                self._blink_lines.append(self.lines[-1])
 
     def scrolling(self):
         with self.lock:
@@ -958,9 +998,19 @@ class Display:
         if m:
             self._color = ansi_to_rgb(int(m.group(1)))
 
-    def print(self, s='', end='\n', instant=False):
+    def skip_lines(self, n):
+        """n blank rows, even at the top of a page (newline() holds
+        those back) -- for vertically centering a short page."""
+        if self.s.current:
+            self._end_line()
+        self._blank_pending = False
+        for _ in range(n):
+            self._end_line()
+
+    def print(self, s='', end='\n', instant=False, blink=False):
         """Types s word by word, wrapping at 32 columns. end='' leaves
-        the line open so the next print() continues it."""
+        the line open so the next print() continues it. blink=True: the
+        finished line blinks on and off (one line, no wrapping)."""
         wrapped = False
         for token in re.findall(r'\S+|\s+', s):
             if token.isspace():
@@ -987,6 +1037,8 @@ class Display:
             self._type(token, instant)
         if end != '':
             self._end_line()
+            if blink:
+                self.s.blink_last_line()
 
     def _type(self, text, instant):
         if self._page_pause:

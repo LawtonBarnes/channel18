@@ -27,11 +27,9 @@ class Segment(SegmentParent):
         d = self.d
         d.print_header('Metal Shop')
         d.set_color(YELLOW)
-        d.newline()
+        # 4 rows centered on the 8-row page: 2 blank above, 2 below
+        d.skip_lines(2)
         d.print('CHANNEL 18 IS A'.center(d.width))
         d.print('METAL SHOP PRODUCTION'.center(d.width))
         d.newline()
-        d.print('KEEP ON ROCKIN LIKE DOKKEN'.center(d.width))
-        d.newline()
-        d.newline()
-        d.newline(3)
+        d.print('KEEP ON ROCKIN LIKE DOKKEN'.center(d.width), blink=True)
