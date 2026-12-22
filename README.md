@@ -21,9 +21,8 @@ adapted for the SpectraGen page.
 | Blue | The segment, typed on at 50 characters/s; past 8 lines it scrolls up 1 px per field. Each segment starts a new page after a 15-frame pause |
 | Green | Crawl (150 px/s): Ole Miss results from the last 7 days, items separated by ` ... `, each character typed on at the right edge as space opens up |
 
-White text with yellow highlights, Pixel Operator Mono at whole-pixel
-heights with a 1 px black outline and no anti-aliasing (VCR OSD Mono for
-the splash, ABOUT and dialogs). No sound.
+White text with yellow highlights, VCR OSD Mono at whole-pixel sizes with
+a 1 px black outline and no anti-aliasing. No sound.
 
 On a 16:9 screen the 4:3 page stays centered at the same proportions and
 the colored stripes run out to the edges (never stretched).
@@ -73,5 +72,5 @@ python3 channel18.py -f         # fast mode
 ## Credits
 
 Segment code descends from [RetroFeed](https://github.com/JeffJetton/retrofeed)
-by Jeff Jetton (MIT, see `LICENSE`) by way of CHANNEL 38. Fonts: Pixel
-Operator Mono by Jayvee Enaguas (CC0), VCR OSD Mono by Riciery Leal.
+by Jeff Jetton (MIT, see `LICENSE`) by way of CHANNEL 38. Font: VCR OSD
+Mono by Riciery Leal.

@@ -9,7 +9,7 @@
 #     blue stripe        BODY   (8 lines, types on, smooth 1 px scroll)
 #     green stripe       CRAWL  (2 px per field, next char types on)
 #
-#   Font: Pixel Operator Mono at whole-pixel heights (see SCALE_*).
+#   Font: VCR OSD Mono at whole-pixel scales (see SCALE_*).
 #
 #   Two halves:
 #     Screen   -- background render thread. Owns the framebuffer and
@@ -67,24 +67,15 @@ WHITE = (255, 255, 255)
 YELLOW = (255, 255, 0)
 BLACK = (0, 0, 0)
 
-# Page text: Pixel Operator Mono (trial 2026-12-22, user: closer to the
-# Texscan MSI font than VCR OSD). A 5x9-cap pixel font on an 8 px advance,
-# 1600 units/em at 100 units per pixel, so freetype size 16*k gives k
-# screen rows per font pixel (whole, so interlace stays clean). Pitches
-# keep the 1.0 layout's grid; the horizontal size is solved to fit the
-# pitch (crawl lands on exactly 3x; body/clock 2.25x, title 3.75x).
-# Dialogs, ABOUT and the splash stay on VCR OSD Mono (UI_FONT_FILE).
-FONT_FILE = 'PixelOperatorMono.ttf'
-FONT_PX = 16        # freetype size for 1 screen row per font pixel
-UI_FONT_FILE = 'VCR_OSD_MONO_1.001.ttf'
-SCALE_TITLE = 4     # caps 36 px tall, pitch 30
-SCALE_CRAWL = 3     # caps 27 px, pitch 24
-SCALE_BODY = 2      # caps 18 px, pitch 18 (the 32-column grid)
-SCALE_CLOCK = 2     # date/time: body size
-PITCH_TITLE = 30
-PITCH_CRAWL = 24
-PITCH_BODY = 18
-PITCH_CLOCK = 18
+# VCR OSD Mono: a 5x7 pixel font in a 6x9 cell, 200 font units per pixel.
+# At k screen px per font px (size 10.24k, pitch 6k) every pixel is
+# whole and square. Four steps (user, 2026-12-18 -- "150/125/100/75 in
+# my imagination", nearest whole pixels):
+FONT_FILE = 'VCR_OSD_MONO_1.001.ttf'
+SCALE_TITLE = 5     # 167%  title
+SCALE_CRAWL = 4     # 133%  crawl
+SCALE_BODY = 3      # 100%  body (exactly the 18 px grid)
+SCALE_CLOCK = 3     # 100%  date/time (user: body size, in a taller olive stripe)
 
 # Segments speak ANSI SGR codes. CH18 is white text with yellow as the
 # one highlight color: yellow (33) is yellow, every other code is white.
@@ -261,16 +252,9 @@ class GlyphFont:
 #   Screen -- render thread
 ################################################################################
 
-def make_font(font_dir, k, pitch, cell_h):
+def make_font(font_dir, k, cell_h):
     from pathlib import Path
-    return GlyphFont(Path(font_dir) / FONT_FILE, FONT_PX * k, pitch, 0, cell_h)
-
-
-def make_ui_font(font_dir, k, cell_h):
-    """VCR OSD Mono (5x7 in a 6x9 cell, 200 units per pixel) at k screen
-    px per font px -- the splash's look from 1.0."""
-    from pathlib import Path
-    return GlyphFont(Path(font_dir) / UI_FONT_FILE, 10.24 * k, 6 * k, 0, cell_h)
+    return GlyphFont(Path(font_dir) / FONT_FILE, 10.24 * k, 6 * k, 0, cell_h)
 
 
 class Screen:
@@ -278,10 +262,10 @@ class Screen:
     def __init__(self, fb, font_dir, crawl_source=None):
         self.fb = fb
         self.font_dir = font_dir
-        self.norm = make_font(font_dir, SCALE_BODY, PITCH_BODY, ROW_PITCH)
-        self.large = make_font(font_dir, SCALE_TITLE, PITCH_TITLE, 2 * ROW_PITCH)
-        self.crawl_font = make_font(font_dir, SCALE_CRAWL, PITCH_CRAWL, 2 * ROW_PITCH)
-        self.clock_font = make_font(font_dir, SCALE_CLOCK, PITCH_CLOCK, 52)   # cell 52: CLOCK_TOP offsets were measured with it
+        self.norm = make_font(font_dir, SCALE_BODY, ROW_PITCH)
+        self.large = make_font(font_dir, SCALE_TITLE, 2 * ROW_PITCH)
+        self.crawl_font = make_font(font_dir, SCALE_CRAWL, 2 * ROW_PITCH)
+        self.clock_font = make_font(font_dir, SCALE_CLOCK, 52)   # cell 52: CLOCK_TOP offsets were measured with it
         import os
         self.safe_overlay = os.environ.get('CH18_SAFE') == '1'
         self._profile = ({'start': time.monotonic(), 'last': None, 'gaps': [], 'durs': []}
@@ -792,7 +776,7 @@ class Display:
         self._prefer_24 = settings.get('24hr_time', False)
         self._rel_accum = {"x": 0, "y": 0}
         from pathlib import Path
-        font_path = str(Path(screen.font_dir) / UI_FONT_FILE)
+        font_path = str(Path(screen.font_dir) / FONT_FILE)
         self._dialog_title_font = pygame.font.Font(font_path, 36)
         self._dialog_option_font = pygame.font.Font(font_path, 32)
         self._about_body_font = pygame.font.Font(font_path, 22)
