@@ -31,7 +31,7 @@ import pygame  # noqa: E402
 
 from crawl import RebelCrawl  # noqa: E402
 from screen import (Display, GoHomeRequested, QuitRequested, RestartRequested,  # noqa: E402
-                    Screen, SegmentSkip, ShutdownRequested, make_font, WHITE, YELLOW, BLACK)
+                    Screen, SegmentSkip, ShutdownRequested, make_ui_font, WHITE, YELLOW, BLACK)
 
 VERSION = '1.0'
 EXIT_GOTO_HOME = 42
@@ -203,8 +203,8 @@ def show_splash(fb):
     underneath, on black."""
     canvas = pygame.Surface((fb.width, fb.height))
     canvas.fill(BLACK)
-    big = make_font(BASE_DIR, 6, 60)
-    small = make_font(BASE_DIR, 3, 30)
+    big = make_ui_font(BASE_DIR, 6, 60)
+    small = make_ui_font(BASE_DIR, 3, 30)
     for text, f, color, y in (("CHANNEL 18", big, WHITE, fb.height // 2 - 60),
                               (f"VERSION {VERSION}", small, YELLOW, fb.height // 2 + 30)):
         x = (fb.width - f.width(text)) // 2
